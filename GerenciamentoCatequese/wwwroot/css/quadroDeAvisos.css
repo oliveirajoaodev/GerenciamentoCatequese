@@ -1,0 +1,56 @@
+﻿/* ── Cartão de aviso ─────────────────────────────── */
+.aviso-card {
+    transition: box-shadow .18s ease, transform .18s ease;
+    border-top: 4px solid transparent;
+}
+
+    .aviso-card:hover {
+        box-shadow: 0 8px 24px rgba(0,0,0,.10);
+        transform: translateY(-2px);
+    }
+
+/* ── Editor markdown ─────────────────────────────── */
+#abaEscrever, #abaPreview {
+    display: none;
+}
+
+    #abaEscrever.ativa, #abaPreview.ativa {
+        display: block;
+    }
+
+.markdown-preview {
+    min-height: 120px;
+    padding: .75rem 1rem;
+    border: 1px solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius);
+    background: var(--tblr-bg-surface);
+    line-height: 1.6;
+}
+
+    .markdown-preview h1, .markdown-preview h2, .markdown-preview h3 {
+        margin-top: .5rem
+    }
+
+    .markdown-preview ul {
+        padding-left: 1.4rem
+    }
+
+    .markdown-preview strong {
+        font-weight: 700
+    }
+
+/* ── Estado de edição ────────────────────────────── */
+.card-editando {
+    outline: 2px solid #2563eb;
+}
+
+/* ── Aviso vazio ─────────────────────────────────── */
+.empty-state-icon {
+    font-size: 3rem;
+    opacity: .35;
+}
+
+/* Mantém o seletor de emoji acima do modal do Bootstrap */
+.emoji-picker {
+    z-index: 2000 !important;
+}

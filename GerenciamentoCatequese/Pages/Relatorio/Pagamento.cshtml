@@ -1,0 +1,221 @@
+@page
+@model GerenciamentoCatequese.Pages.Relatorio.RelatorioPagamentoModel
+@{
+    ViewData["Title"] = "Relatório de Pagamentos";
+}
+
+@Html.AntiForgeryToken()
+
+<div class="flex flex-col gap-6">
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-800">Relatório de Pagamentos</h1>
+            <p class="text-sm text-slate-500 mt-0.5">
+                <span id="total-count">@Model._pagamentos.Count()</span> registro(s)
+            </p>
+        </div>
+        <form method="post" asp-page-handler="GerarRelatorioPagamentoTaxa">
+            <button type="submit"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-xl border border-slate-200 transition-colors shadow-sm">
+                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 11l5 5 5-5M12 4v12"/>
+                </svg>
+                Gerar Excel
+            </button>
+        </form>
+    </div>
+
+    <!-- Filters -->
+    <div class="flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1 max-w-sm">
+            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"
+                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0"/>
+            </svg>
+            <input id="searchNome" type="search" placeholder="Pesquisar por nome…"
+                   class="w-full pl-9 pr-4 py-2.5 text-sm border border-slate-200 rounded-xl bg-white text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+        </div>
+        <select id="filterTurma"
+                class="px-3 py-2.5 text-sm border border-slate-200 rounded-xl bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition min-w-[160px]">
+            <option value="">Todas as turmas</option>
+        </select>
+        <select id="filterAno"
+                class="px-3 py-2.5 text-sm border border-slate-200 rounded-xl bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition min-w-[120px]">
+            <option value="2025">2025</option>
+            <option value="2026" selected>2026</option>
+        </select>
+    </div>
+
+    <!-- Table -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="border-b border-slate-100">
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Catequisando</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Turma</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Parcela</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Data</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Valor</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Responsável</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Ano</th>
+                        <th class="px-5 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wide">Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="tabela-body-Relatorio" class="divide-y divide-slate-50">
+                    @foreach (var item in Model._pagamentos)
+                    {
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="px-5 py-3.5 text-sm font-medium text-slate-800 nome">@item.NomeCatequisando</td>
+                            <td class="px-5 py-3.5">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 turma">
+                                    @item.DescricaoTurma
+                                </span>
+                            </td>
+                            <td class="px-5 py-3.5 text-sm text-slate-500">@item.Parcela</td>
+                            <td class="px-5 py-3.5 text-sm text-slate-500">@item.DataPagamento.ToString("dd/MM/yyyy")</td>
+                            <td class="px-5 py-3.5">
+                                <span class="text-sm font-semibold text-emerald-700">@item.ValorPagamento</span>
+                            </td>
+                            <td class="px-5 py-3.5 text-sm text-slate-500">@item.NomeResponsavel</td>
+                            <td class="px-5 py-3.5 text-sm text-slate-400 ano">@item.AnoCatequese</td>
+                            <td class="px-5 py-3.5">
+                                <input type="hidden" value="@item.IdPagamentoTaxa" class="id-documento">
+                                <div class="flex justify-end">
+                                    <button type="button"
+                                            class="exclui-pag p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                            title="Excluir">
+                                        <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (!Model._pagamentos.Any())
+        {
+            <div class="flex flex-col items-center justify-center py-16 text-center">
+                <p class="text-slate-400 text-sm">Nenhum pagamento encontrado.</p>
+            </div>
+        }
+
+        <!-- Pagination -->
+        <div class="flex items-center justify-between gap-4 px-5 py-4 border-t border-slate-100">
+            <div class="flex items-center gap-2">
+                <button id="btnPrev"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    Anterior
+                </button>
+                <span id="page-info" class="text-sm text-slate-500 px-2"></span>
+                <button id="btnNext"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                    Próximo
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Delete form (hidden, submitted via JS) -->
+<form id="formDeletar" method="post" asp-page-handler="DeletarPagamentoTaxa" style="display:none">
+    <input type="hidden" name="IdPagamentoTaxaExclusao" id="idParaExcluir">
+</form>
+
+@section Scripts {
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const searchNome  = document.getElementById("searchNome");
+    const filterTurma = document.getElementById("filterTurma");
+    const filterAno   = document.getElementById("filterAno");
+    const tbody       = document.getElementById("tabela-body-Relatorio");
+    const allRows     = Array.from(tbody.getElementsByTagName("tr"));
+    const pageSize    = 10;
+    let currentPage   = 1;
+    let filteredRows  = [...allRows];
+
+    // Populate turma filter
+    const turmas = new Set();
+    allRows.forEach(r => {
+        const t = r.querySelector(".turma")?.textContent.trim();
+        if (t) turmas.add(t);
+    });
+    turmas.forEach(t => {
+        const opt = document.createElement("option");
+        opt.value = t; opt.textContent = t;
+        filterTurma.appendChild(opt);
+    });
+
+    function showPage(page) {
+        const total = Math.ceil(filteredRows.length / pageSize) || 1;
+        currentPage = Math.min(Math.max(page, 1), total);
+        allRows.forEach(r => r.style.display = "none");
+        filteredRows.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+            .forEach(r => r.style.display = "table-row");
+        document.getElementById("page-info").textContent = `Página ${currentPage} de ${total}`;
+        document.getElementById("btnPrev").disabled = currentPage === 1;
+        document.getElementById("btnNext").disabled = currentPage === total;
+    }
+
+    function filtrar() {
+        const nome  = searchNome.value.toLowerCase().trim();
+        const turma = filterTurma.value;
+        const ano   = filterAno.value;
+        filteredRows = allRows.filter(r => {
+            const n = r.querySelector(".nome")?.textContent.toLowerCase() ?? "";
+            const t = r.querySelector(".turma")?.textContent.trim() ?? "";
+            const a = r.querySelector(".ano")?.textContent.trim() ?? "";
+            return n.includes(nome) && (turma === "" || t === turma) && (ano === "" || a === ano);
+        });
+        document.getElementById("total-count").textContent = filteredRows.length;
+        currentPage = 1;
+        showPage(1);
+    }
+
+    searchNome.addEventListener("input", filtrar);
+    filterTurma.addEventListener("change", filtrar);
+    filterAno.addEventListener("change", filtrar);
+    document.getElementById("btnNext").addEventListener("click", () => showPage(currentPage + 1));
+    document.getElementById("btnPrev").addEventListener("click", () => showPage(currentPage - 1));
+
+    // Delete buttons
+    document.querySelectorAll(".exclui-pag").forEach(btn => {
+        btn.addEventListener("click", function () {
+            const id = this.closest("tr").querySelector(".id-documento").value;
+            Swal.fire({
+                icon: "warning",
+                title: "Excluir pagamento",
+                text: "Tem certeza que deseja excluir este registro?",
+                showCancelButton: true,
+                confirmButtonText: "Excluir",
+                cancelButtonText: "Cancelar",
+                confirmButtonColor: "#ef4444",
+                cancelButtonColor: "#64748b"
+            }).then(result => {
+                if (!result.isConfirmed) return;
+                document.getElementById("idParaExcluir").value = id;
+                document.getElementById("formDeletar").submit();
+            });
+        });
+    });
+
+    filtrar(); // apply default 2026 filter on load
+});
+</script>
+}

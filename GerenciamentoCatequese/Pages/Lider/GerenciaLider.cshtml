@@ -1,0 +1,166 @@
+@page
+@model GerenciamentoCatequese.Pages.Lider.GerenciaLiderModel
+@{
+    ViewData["Title"] = "Minha Turma";
+
+    string AvatarGradient(string? nome) {
+        var colors = new[] {
+            "from-indigo-500 to-violet-600",
+            "from-emerald-500 to-teal-600",
+            "from-amber-500 to-orange-600",
+            "from-rose-500 to-pink-600",
+            "from-sky-500 to-blue-600",
+            "from-fuchsia-500 to-purple-600"
+        };
+        return colors[Math.Abs((nome ?? "").GetHashCode()) % colors.Length];
+    }
+
+    string Initials(string? name) {
+        if (string.IsNullOrWhiteSpace(name)) return "?";
+        var p = name.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return p.Length >= 2 ? $"{p[0][0]}{p[^1][0]}".ToUpper() : name.Length >= 2 ? name[..2].ToUpper() : name.ToUpper();
+    }
+}
+
+<div class="flex flex-col gap-6">
+
+    <!-- Header -->
+    <div>
+        <h1 class="text-2xl font-bold text-slate-800">@Model._catequistas.FirstOrDefault().DescricaoTurma.ToUpper()</h1>
+        <p class="text-sm text-slate-500 mt-0.5">Catequistas e coordenação da sua turma.</p>
+    </div>
+
+    <!-- Tab Bar -->
+    <div class="flex gap-1 p-1 bg-slate-100 rounded-xl w-fit">
+        <button id="btnCatequistas"
+                class="tab-btn px-5 py-2 text-sm font-medium rounded-lg bg-white shadow-sm text-indigo-700 transition-all"
+                onclick="trocarAba('CatequistasTurma', this)">
+            Catequistas
+            <span class="ml-1.5 px-1.5 py-0.5 rounded-full text-xs bg-indigo-100 text-indigo-600">@Model._catequistasTurma.Count()</span>
+        </button>
+        <button id="btnCoordenacao"
+                class="tab-btn px-5 py-2 text-sm font-medium rounded-lg text-slate-500 hover:text-slate-700 transition-all"
+                onclick="trocarAba('CatequistasCoordenadores', this)">
+            Coordenação
+            <span class="ml-1.5 px-1.5 py-0.5 rounded-full text-xs bg-slate-200 text-slate-500">@Model._catequistasCoordenadores.Count()</span>
+        </button>
+    </div>
+
+    <!-- Catequistas da Turma -->
+    <div id="CatequistasTurma">
+        @if (!Model._catequistasTurma.Any())
+        {
+            <div class="flex flex-col items-center justify-center py-20 text-center">
+                <div class="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center mb-3">
+                    <svg class="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                </div>
+                <p class="text-slate-400 text-sm">Nenhum catequista na sua turma.</p>
+            </div>
+        }
+        else
+        {
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                @foreach (var item in Model._catequistasTurma)
+                {
+                    var nome = item.NomeCatequista ?? "—";
+                    var perfilClass = item.DescricaoPerfil switch {
+                        "Catequista" => "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
+                        "Líder"      => "bg-violet-50 text-violet-700 ring-1 ring-violet-200",
+                        _            => "bg-rose-50 text-rose-700 ring-1 ring-rose-200"
+                    };
+
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col overflow-hidden">
+                        <div class="p-6 flex flex-col items-center text-center flex-1">
+                            @if (!string.IsNullOrEmpty(item.Foto))
+                            {
+                                <img src="@item.Foto" alt="@nome"
+                                     class="w-18 h-18 rounded-full object-cover ring-4 ring-white shadow-md mb-4" style="width:72px;height:72px">
+                            }
+                            else
+                            {
+                                <div class="w-18 h-18 rounded-full bg-gradient-to-br @AvatarGradient(nome) flex items-center justify-center text-white text-xl font-bold ring-4 ring-white shadow-md mb-4" style="width:72px;height:72px">
+                                    @Initials(nome)
+                                </div>
+                            }
+                            <h3 class="font-semibold text-slate-800 text-sm leading-tight mb-1">@nome</h3>
+                            @if (!string.IsNullOrEmpty(item.DescricaoTurma))
+                            {
+                                <p class="text-xs text-slate-400 mb-3">@item.DescricaoTurma</p>
+                            }
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium @perfilClass">
+                                @item.DescricaoPerfil
+                            </span>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- Coordenação -->
+    <div id="CatequistasCoordenadores" class="hidden">
+        @if (!Model._catequistasCoordenadores.Any())
+        {
+            <div class="flex flex-col items-center justify-center py-20 text-center">
+                <p class="text-slate-400 text-sm">Nenhum coordenador encontrado.</p>
+            </div>
+        }
+        else
+        {
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                @foreach (var item in Model._catequistasCoordenadores)
+                {
+                    var nome = item.NomeCatequista ?? "—";
+                    var perfilClass = item.DescricaoPerfil switch {
+                        "Catequista" => "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
+                        "Líder"      => "bg-violet-50 text-violet-700 ring-1 ring-violet-200",
+                        _            => "bg-rose-50 text-rose-700 ring-1 ring-rose-200"
+                    };
+
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col overflow-hidden">
+                        <div class="p-6 flex flex-col items-center text-center flex-1">
+                            @if (!string.IsNullOrEmpty(item.Foto))
+                            {
+                                <img src="@item.Foto" alt="@nome"
+                                     class="w-18 h-18 rounded-full object-cover ring-4 ring-white shadow-md mb-4" style="width:72px;height:72px">
+                            }
+                            else
+                            {
+                                <div class="w-18 h-18 rounded-full bg-gradient-to-br @AvatarGradient(nome) flex items-center justify-center text-white text-xl font-bold ring-4 ring-white shadow-md mb-4" style="width:72px;height:72px">
+                                    @Initials(nome)
+                                </div>
+                            }
+                            <h3 class="font-semibold text-slate-800 text-sm leading-tight mb-1">@nome</h3>
+                            @if (!string.IsNullOrEmpty(item.DescricaoTurma))
+                            {
+                                <p class="text-xs text-slate-400 mb-3">@item.DescricaoTurma</p>
+                            }
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium @perfilClass">
+                                @item.DescricaoPerfil
+                            </span>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+</div>
+
+@section Scripts {
+<script>
+function trocarAba(idDiv, btn) {
+    document.getElementById("CatequistasTurma").classList.add("hidden");
+    document.getElementById("CatequistasCoordenadores").classList.add("hidden");
+    document.getElementById(idDiv).classList.remove("hidden");
+
+    document.querySelectorAll(".tab-btn").forEach(b => {
+        b.className = "tab-btn px-5 py-2 text-sm font-medium rounded-lg text-slate-500 hover:text-slate-700 transition-all";
+    });
+    btn.className = "tab-btn px-5 py-2 text-sm font-medium rounded-lg bg-white shadow-sm text-indigo-700 transition-all";
+}
+</script>
+}

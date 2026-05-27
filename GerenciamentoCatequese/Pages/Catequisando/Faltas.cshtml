@@ -1,0 +1,269 @@
+@page
+@using System.Text.Json
+@model GerenciamentoCatequese.Pages.Catequisando.FaltasCatequisandoModel
+@{
+    ViewData["Title"] = "Controle de Frequência";
+    var nomeTurma = Model._catquisando.FirstOrDefault()?.DescricaoTurma ?? "Turma";
+    var isEditing  = Model.IdFrequenciaData != 0;
+}
+
+@Html.AntiForgeryToken()
+
+<div class="flex flex-col gap-6 max-w-5xl mx-auto">
+
+    <!-- Page Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-800">Controle de Frequência</h1>
+            <p class="text-sm text-slate-500 mt-0.5">
+                Turma: <span class="font-semibold text-indigo-600">@nomeTurma</span>
+                @if (isEditing)
+                {
+                    <span class="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 ring-1 ring-amber-200">Editando registro</span>
+                }
+            </p>
+        </div>
+        <a href="/Relatorio/FrequenciaLancada"
+           class="inline-flex items-center gap-2 text-sm text-slate-500 hover:text-indigo-600 transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+            Ver frequências lançadas
+        </a>
+    </div>
+
+    <!-- Form Card -->
+    <form id="formFrequencia">
+        <input type="hidden" value="@Model.IdFrequenciaData" id="idFrequenciaData">
+
+        <!-- Date Picker -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mb-4">
+            <div class="flex flex-col sm:flex-row sm:items-end gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Data da frequência</label>
+                    <input type="date"
+                           id="dataFrequencia"
+                           class="block w-52 px-3 py-2.5 text-sm border border-slate-200 rounded-xl bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+                           @(isEditing ? "readonly" : "")>
+                </div>
+                <div class="text-sm text-slate-400 pb-2.5">
+                    <span id="showing-label">Mostrando <span id="page-info-frequencia" class="font-semibold text-slate-600">—</span></span>
+                    &nbsp;•&nbsp;
+                    <span class="font-semibold text-slate-600" id="total-alunos">@Model._catquisando.Count()</span> alunos
+                </div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="border-b border-slate-100">
+                            <th class="px-5 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Aluno</th>
+                            <th class="px-5 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Frequência</th>
+                            <th class="px-5 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Justificativa</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabela-body-frequencia" class="divide-y divide-slate-100">
+                        @foreach (var item in Model._catquisando)
+                        {
+                            <tr data-id="@item.IdCatequisando" class="odd:bg-white even:bg-slate-50 hover:bg-indigo-50/50 transition-colors">
+                                <td class="px-5 py-2.5">
+                                    <span class="text-sm font-medium text-slate-800">@item.NomeCatequisando</span>
+                                </td>
+                                <td class="px-5 py-2.5">
+                                    <div class="flex items-center gap-5">
+                                        <label class="flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap">
+                                            <input type="radio" class="frequencia-radio accent-emerald-600 w-3.5 h-3.5 cursor-pointer"
+                                                   name="freq_@item.IdCatequisando" value="1">
+                                            <span class="text-sm text-slate-600">Presente</span>
+                                        </label>
+                                        <label class="flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap">
+                                            <input type="radio" class="frequencia-radio accent-rose-600 w-3.5 h-3.5 cursor-pointer"
+                                                   name="freq_@item.IdCatequisando" value="2">
+                                            <span class="text-sm text-slate-600">Falta Não Justificada</span>
+                                        </label>
+                                        <label class="flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap">
+                                            <input type="radio" class="frequencia-radio accent-amber-600 w-3.5 h-3.5 cursor-pointer"
+                                                   name="freq_@item.IdCatequisando" value="3">
+                                            <span class="text-sm text-slate-600">Falta Justificada</span>
+                                        </label>
+                                    </div>
+                                </td>
+                                <td class="px-5 py-2.5">
+                                    <input type="text"
+                                           class="justificativa w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-slate-50 text-slate-500 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition disabled:opacity-40 disabled:cursor-not-allowed"
+                                           placeholder="Motivo da falta…"
+                                           disabled>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination + Submit -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4 px-5 py-4 border-t border-slate-100">
+                <div class="flex items-center gap-2">
+                    <button id="btnPrevFrequencia" type="button"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                        </svg>
+                        Anterior
+                    </button>
+                    <span id="page-counter" class="text-sm text-slate-500 px-2"></span>
+                    <button type="button" id="btnNextFrequencia"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                        Próximo
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </button>
+                </div>
+                <button type="submit"
+                        class="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl transition-colors shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    @(isEditing ? "Atualizar frequência" : "Registrar frequência")
+                </button>
+            </div>
+        </div>
+    </form>
+
+</div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const frequenciasEditar = @Html.Raw(Json.Serialize(Model.FrequenciasEditar));
+
+    // Enable/disable justification field
+    document.querySelectorAll(".frequencia-radio").forEach(radio => {
+        radio.addEventListener("change", function () {
+            const linha = this.closest("tr");
+            const just = linha.querySelector(".justificativa");
+            if (this.value === "3") {
+                just.disabled = false;
+                just.focus();
+            } else {
+                just.disabled = true;
+                just.value = "";
+            }
+        });
+    });
+
+    // Pre-fill when editing
+    if (frequenciasEditar && frequenciasEditar.length > 0) {
+        const dataInput = document.getElementById("dataFrequencia");
+        if (dataInput && frequenciasEditar[0].dataFrequencia) {
+            dataInput.value = frequenciasEditar[0].dataFrequencia.split("T")[0];
+            dataInput.readOnly = true;
+        }
+        frequenciasEditar.forEach(item => {
+            const linha = document.querySelector(`tr[data-id='${item.idCatequisando}']`);
+            if (!linha) return;
+            const radio = linha.querySelector(`input[type='radio'][value='${item.frequencia}']`);
+            if (radio) {
+                radio.checked = true;
+                radio.dispatchEvent(new Event("change"));
+            }
+            if (item.justificativa) {
+                const inputJust = linha.querySelector(".justificativa");
+                if (inputJust) inputJust.value = item.justificativa;
+            }
+        });
+    }
+
+    // Pagination
+    const pageSize = 20;
+    let currentPage = 1;
+
+    function getRows() {
+        return Array.from(document.querySelectorAll("#tabela-body-frequencia tr"));
+    }
+
+    function showPage(page) {
+        const rows = getRows();
+        const totalPages = Math.ceil(rows.length / pageSize) || 1;
+        currentPage = Math.min(Math.max(page, 1), totalPages);
+
+        rows.forEach(r => r.style.display = "none");
+        rows.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+            .forEach(r => r.style.display = "table-row");
+
+        const counter = document.getElementById("page-counter");
+        if (counter) counter.textContent = `Página ${currentPage} de ${totalPages}`;
+
+        const btnPrev = document.getElementById("btnPrevFrequencia");
+        const btnNext = document.getElementById("btnNextFrequencia");
+        if (btnPrev) btnPrev.disabled = currentPage === 1;
+        if (btnNext) btnNext.disabled = currentPage === totalPages;
+    }
+
+    document.getElementById("btnNextFrequencia")?.addEventListener("click", () => showPage(currentPage + 1));
+    document.getElementById("btnPrevFrequencia")?.addEventListener("click", () => showPage(currentPage - 1));
+    showPage(1);
+
+    // Form submit
+    document.getElementById("formFrequencia").addEventListener("submit", function (e) {
+        e.preventDefault();
+
+        const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+        if (!tokenInput) {
+            Swal.fire({ icon: "error", title: "Erro", text: "Token de segurança não encontrado.", confirmButtonColor: "#4f46e5" });
+            return;
+        }
+
+        const dataInput = document.getElementById("dataFrequencia");
+        const idFrequenciaData = parseInt(document.getElementById("idFrequenciaData").value) || 0;
+
+        if (!dataInput || !dataInput.value) {
+            Swal.fire({ icon: "warning", title: "Atenção", text: "Informe a data da frequência.", confirmButtonColor: "#4f46e5" });
+            return;
+        }
+
+        const dadosEnvio = { dataFrequencia: dataInput.value, frequencias: [] };
+        if (idFrequenciaData !== 0) dadosEnvio.IdFrequenciaDataEditar = idFrequenciaData;
+
+        let erro = false;
+        document.querySelectorAll("#tabela-body-frequencia tr").forEach(tr => {
+            const frequencia = tr.querySelector(".frequencia-radio:checked")?.value;
+            const justificativa = tr.querySelector(".justificativa")?.value ?? "";
+            if (!frequencia) erro = true;
+            if (frequencia === "3" && !justificativa.trim()) erro = true;
+            dadosEnvio.frequencias.push({ idCatequisando: tr.dataset.id, frequencia, justificativa });
+        });
+
+        if (erro) {
+            Swal.fire({ icon: "warning", title: "Atenção", text: "Preencha a frequência de todos os alunos e a justificativa quando necessário.", confirmButtonColor: "#4f46e5" });
+            return;
+        }
+
+        fetch("/Catequisando/Faltas?handler=Registrar", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "RequestVerificationToken": tokenInput.value },
+            body: JSON.stringify(dadosEnvio)
+        })
+        .then(response => response.text().then(msg => ({ status: response.status, message: msg })))
+        .then(data => {
+            if (data.status > 200) {
+                Swal.fire({ icon: "error", title: "Erro", text: data.message, confirmButtonColor: "#4f46e5" });
+                window.location.href = "/Catequisando/Faltas";
+            } else {
+                Swal.fire({ icon: "success", title: "Salvo!", text: "Frequência registrada com sucesso.", confirmButtonColor: "#4f46e5", timer: 2000, showConfirmButton: false })
+                    .then(() => window.location.href = "/Relatorio/FrequenciaLancada");
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            Swal.fire({ icon: "error", title: "Erro", text: "Não foi possível registrar a frequência.", confirmButtonColor: "#4f46e5" });
+        });
+    });
+});
+</script>
+}

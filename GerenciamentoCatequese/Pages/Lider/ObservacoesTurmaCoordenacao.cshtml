@@ -1,0 +1,210 @@
+@page
+@model GerenciamentoCatequese.Pages.Lider.ObservacoesLiderTurmaCoordenacaoModel
+@{
+    ViewData["Title"] = "Observações da Turma — Coordenação";
+}
+
+@Html.AntiForgeryToken()
+
+<div class="flex flex-col gap-6 max-w-4xl mx-auto">
+
+    <!-- Page Header -->
+    <div>
+        <h1 class="text-2xl font-bold text-slate-800">Observações da Turma</h1>
+        <p class="text-sm text-slate-500 mt-0.5">Visualize e responda as observações dos líderes de turma.</p>
+    </div>
+
+    <!-- Messages Area -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col" style="height:600px">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-slate-700">Observações dos Líderes</h2>
+            <span class="text-xs text-slate-400">@Model._observacaoLiderTurma.Count() registro(s)</span>
+        </div>
+
+        <div id="chatMensagens" class="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-5">
+            @foreach (var obs in Model._observacaoLiderTurma)
+            {
+                var jaRespondida = !string.IsNullOrEmpty(obs.Resposta);
+                <div class="flex gap-3">
+                    <div class="w-9 h-9 rounded-full bg-indigo-600 flex items-center justify-center text-white text-xs font-bold shrink-0 mt-0.5"
+                         title="@obs.NomeUsuarioInserido@(jaRespondida ? " (Respondida)" : "")">
+                        @obs.Iniciais
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="text-xs font-semibold text-slate-700">@obs.NomeUsuarioInserido</span>
+                            <span class="text-xs text-slate-400">@obs.DataCriacao?.ToString("dd/MM/yyyy")</span>
+                            @if (!string.IsNullOrEmpty(obs.DescricaoTurma))
+                            {
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-500">@obs.DescricaoTurma</span>
+                            }
+                            @if (jaRespondida)
+                            {
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200">Respondida</span>
+                            }
+                        </div>
+
+                        <!-- Leader observation -->
+                        <div class="bg-slate-50 border-l-4 border-indigo-400 rounded-r-xl px-4 py-3 text-sm text-slate-600 prose prose-sm max-w-none mb-2">
+                            @Html.Raw(obs.TextoObservacao)
+                        </div>
+
+                        <!-- Existing reply -->
+                        @if (jaRespondida)
+                        {
+                            <div class="ml-4 bg-emerald-50 border-l-4 border-emerald-400 rounded-r-xl px-4 py-3 text-sm mb-2">
+                                <div class="flex items-center gap-2 mb-1.5">
+                                    @if (!string.IsNullOrEmpty(obs.IniciaisResposta))
+                                    {
+                                        <div class="w-6 h-6 rounded-full bg-emerald-600 flex items-center justify-center text-white text-xs font-bold shrink-0">
+                                            @obs.IniciaisResposta
+                                        </div>
+                                    }
+                                    <span class="text-xs font-semibold text-emerald-700">Coordenação</span>
+                                    <span class="text-xs text-slate-400">@obs.DataResposta?.ToString("dd/MM/yyyy")</span>
+                                </div>
+                                <div class="text-slate-600 prose prose-sm max-w-none">
+                                    @Html.Raw(obs.Resposta)
+                                </div>
+                            </div>
+                        }
+
+                        <!-- Reply / Edit Reply button -->
+                        <button type="button"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors @(jaRespondida ? "border-slate-200 text-slate-500 hover:bg-slate-50" : "border-emerald-200 text-emerald-700 bg-emerald-50 hover:bg-emerald-100")"
+                                onclick="abrirModalResposta('@obs.IdObservacaoLiderTurma', '@obs.NomeUsuarioInserido', '@obs.DataCriacao?.ToString("dd/MM/yyyy")')">
+                            <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                            </svg>
+                            @(jaRespondida ? "Editar resposta" : "Responder")
+                        </button>
+                    </div>
+                </div>
+            }
+
+            @if (!Model._observacaoLiderTurma.Any())
+            {
+                <div class="flex flex-col items-center justify-center flex-1 py-10 text-center">
+                    <div class="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center mb-3">
+                        <svg class="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                  d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                        </svg>
+                    </div>
+                    <p class="text-sm text-slate-400">Nenhuma observação registrada.</p>
+                </div>
+            }
+        </div>
+    </div>
+
+</div>
+
+<!-- Reply Modal -->
+<div id="modal-resposta" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4"
+     style="background: rgba(15,23,42,0.5)">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg">
+        <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+            <h3 class="text-base font-semibold text-slate-800">Responder Observação</h3>
+            <button type="button" onclick="fecharModal()" class="p-2 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div class="p-6 flex flex-col gap-4">
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <p class="text-xs font-medium text-slate-400 mb-1">Observação de</p>
+                    <p id="lblUsuarioObservacao" class="text-sm font-semibold text-slate-700"></p>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-slate-400 mb-1">Data</p>
+                    <p id="lblDataObservacao" class="text-sm text-slate-600"></p>
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1.5">Sua resposta <span class="text-slate-400">(suporta Markdown)</span></label>
+                <textarea id="txtResposta" rows="5"
+                          placeholder="Digite sua resposta…"
+                          class="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-xl bg-white text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition resize-none"></textarea>
+            </div>
+            <input type="hidden" id="hidIdObservacao">
+        </div>
+        <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100">
+            <button type="button" onclick="fecharModal()"
+                    class="px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors">
+                Cancelar
+            </button>
+            <button type="button" onclick="enviarResposta()"
+                    class="inline-flex items-center gap-2 px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+                Enviar resposta
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const chat = document.getElementById("chatMensagens");
+    if (chat) chat.scrollTop = chat.scrollHeight;
+});
+
+function abrirModalResposta(idObservacao, nomeUsuario, data) {
+    document.getElementById("hidIdObservacao").value = idObservacao;
+    document.getElementById("lblUsuarioObservacao").textContent = nomeUsuario;
+    document.getElementById("lblDataObservacao").textContent = data;
+    document.getElementById("txtResposta").value = "";
+    document.getElementById("modal-resposta").classList.remove("hidden");
+}
+
+function fecharModal() {
+    document.getElementById("modal-resposta").classList.add("hidden");
+}
+
+// Close on backdrop click
+document.getElementById("modal-resposta")?.addEventListener("click", function (e) {
+    if (e.target === this) fecharModal();
+});
+
+function enviarResposta() {
+    const idObs = document.getElementById("hidIdObservacao").value;
+    const resposta = document.getElementById("txtResposta").value.trim();
+
+    if (!resposta) {
+        Swal.fire({ icon: "warning", title: "Atenção", text: "Digite uma resposta.", confirmButtonColor: "#4f46e5" });
+        return;
+    }
+
+    const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+    const token = tokenInput ? tokenInput.value : "";
+
+    const dadosEnvio = { IdObservacaoLiderTurma: parseInt(idObs), Resposta: resposta };
+
+    fetch("/Lider/ObservacoesTurmaCoordenacao?handler=ResponderObservacao", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "RequestVerificationToken": token },
+        body: JSON.stringify(dadosEnvio)
+    })
+    .then(r => r.json())
+    .then(resp => {
+        if (resp.status === 200) {
+            fecharModal();
+            Swal.fire({ icon: "success", title: "Enviado!", text: "Resposta enviada com sucesso.", confirmButtonColor: "#4f46e5", timer: 1500, showConfirmButton: false })
+                .then(() => location.reload());
+        } else {
+            Swal.fire({ icon: "error", title: "Erro", text: resp.mensagem, confirmButtonColor: "#4f46e5" });
+        }
+    })
+    .catch(err => {
+        console.error(err);
+        Swal.fire({ icon: "error", title: "Erro", text: "Erro ao enviar resposta.", confirmButtonColor: "#4f46e5" });
+    });
+}
+</script>
+}

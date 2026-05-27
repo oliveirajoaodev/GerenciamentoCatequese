@@ -1,0 +1,111 @@
+@page
+@model GerenciamentoCatequese.Pages.Relatorio.RelatorioFrequenciaTurma
+@{
+    ViewData["Title"] = "Frequência da Turma";
+    var first = Model._relatorioFrequenciaTurma.FirstOrDefault();
+    var turma = first?.DescricaoTurma ?? "—";
+    var dataFreq = first?.DataFrequencia?.ToString("dd/MM/yyyy") ?? "—";
+    var presentes = Model._relatorioFrequenciaTurma.Count(x => x.DescricaoFrequencia == "Presente");
+    var ausentes  = Model._relatorioFrequenciaTurma.Count(x => x.DescricaoFrequencia != "Presente");
+    var total     = Model._relatorioFrequenciaTurma.Count();
+}
+
+<div class="flex flex-col gap-6 max-w-4xl mx-auto">
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <a href="/Relatorio/FrequenciaLancada"
+                   class="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-indigo-600 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                    </svg>
+                    Voltar
+                </a>
+            </div>
+            <h1 class="text-2xl font-bold text-slate-800">Frequência da Turma</h1>
+            <p class="text-sm text-slate-500 mt-0.5">
+                <span class="font-semibold text-indigo-600">@turma</span> &mdash; @dataFreq
+            </p>
+        </div>
+        <form method="post" asp-page-handler="GerarRelatorio">
+            <input type="hidden" value="@Model.IdFrequenciaData" asp-for="@Model.IdFrequenciaData">
+            <button type="submit"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-xl border border-slate-200 transition-colors shadow-sm">
+                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 11l5 5 5-5M12 4v12"/>
+                </svg>
+                Baixar Excel
+            </button>
+        </form>
+    </div>
+
+    <!-- Stats -->
+    @if (total > 0)
+    {
+        <div class="grid grid-cols-3 gap-3">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 text-center">
+                <p class="text-2xl font-bold text-slate-800">@total</p>
+                <p class="text-xs text-slate-500 mt-1">Total</p>
+            </div>
+            <div class="bg-emerald-50 rounded-2xl border border-emerald-200 p-4 text-center">
+                <p class="text-2xl font-bold text-emerald-700">@presentes</p>
+                <p class="text-xs text-emerald-600 mt-1">Presentes</p>
+            </div>
+            <div class="bg-rose-50 rounded-2xl border border-rose-200 p-4 text-center">
+                <p class="text-2xl font-bold text-rose-700">@ausentes</p>
+                <p class="text-xs text-rose-600 mt-1">Ausentes</p>
+            </div>
+        </div>
+    }
+
+    <!-- Table -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr class="border-b border-slate-100">
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Aluno</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Frequência</th>
+                        <th class="px-5 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Justificativa</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-50">
+                    @foreach (var item in Model._relatorioFrequenciaTurma)
+                    {
+                        var isPresente = item.DescricaoFrequencia == "Presente";
+                        var isFaltaJ   = item.DescricaoFrequencia?.Contains("justificada", StringComparison.OrdinalIgnoreCase) == true
+                                         && item.DescricaoFrequencia?.Contains("não", StringComparison.OrdinalIgnoreCase) == false;
+                        var badgeClass = isPresente
+                            ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
+                            : isFaltaJ
+                            ? "bg-amber-50 text-amber-700 ring-1 ring-amber-200"
+                            : "bg-rose-50 text-rose-700 ring-1 ring-rose-200";
+
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="px-5 py-3.5 text-sm font-medium text-slate-800">@item.NomeCatequisando</td>
+                            <td class="px-5 py-3.5">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium @badgeClass">
+                                    @item.DescricaoFrequencia
+                                </span>
+                            </td>
+                            <td class="px-5 py-3.5 text-sm text-slate-500">
+                                @(string.IsNullOrEmpty(item.Justificativa) ? "—" : item.Justificativa)
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (!Model._relatorioFrequenciaTurma.Any())
+        {
+            <div class="flex flex-col items-center justify-center py-16 text-center">
+                <p class="text-slate-400 text-sm">Nenhum dado disponível para este relatório.</p>
+            </div>
+        }
+    </div>
+
+</div>

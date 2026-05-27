@@ -1,0 +1,38 @@
+# Build
+bin/
+obj/
+
+# User secrets e configuração local
+appsettings.Development.json
+appsettings.*.json
+!appsettings.json
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Rider
+.idea/
+
+# Publicação
+publish/
+*.pubxml.user
+
+# Logs
+logs/
+*.log
+
+# Fotos de catequistas (dados pessoais)
+GerenciamentoCatequese/wwwroot/assets/*.png
+GerenciamentoCatequese/wwwroot/assets/*.jpg
+GerenciamentoCatequese/wwwroot/assets/*.jpeg
+GerenciamentoCatequese/wwwroot/assets/*.webp
+!GerenciamentoCatequese/wwwroot/assets/Pastoral.png
+!GerenciamentoCatequese/wwwroot/assets/PerfilPadrao.png
+
+# OS
+.DS_Store
+Thumbs.db

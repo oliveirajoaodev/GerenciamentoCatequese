@@ -1,0 +1,798 @@
+@page
+@model GerenciamentoCatequese.Pages.Catequista.CatequistaCadastroModel
+@{
+    ViewData["Title"] = Model.IdCatequistaEditar != 0 ? "Editar Catequista" : "Novo Catequista";
+}
+
+<link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet" />
+
+<style>
+    .step-circle {
+        width: 36px; height: 36px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 13px; font-weight: 700; flex-shrink: 0;
+        transition: background .25s, border-color .25s;
+    }
+    .step-active    .step-circle { background: #4f46e5; color: #fff; box-shadow: 0 0 0 4px #e0e7ff; }
+    .step-completed .step-circle { background: #10b981; color: #fff; }
+    .step-pending   .step-circle { background: #fff; border: 2px solid #cbd5e1; color: #94a3b8; }
+    .step-active    .step-label  { color: #4f46e5; font-weight: 600; }
+    .step-completed .step-label  { color: #10b981; font-weight: 500; }
+    .step-pending   .step-label  { color: #94a3b8; font-weight: 500; }
+    .step-line { flex: 1; height: 2px; transition: background .25s; margin-top: -18px; }
+    .step-line.done    { background: #10b981; }
+    .step-line.pending { background: #e2e8f0; }
+    .field-label { display: block; font-size: 13px; font-weight: 500; color: #475569; margin-bottom: 4px; }
+    .section-title {
+        font-size: 11px; font-weight: 700; color: #94a3b8;
+        text-transform: uppercase; letter-spacing: .08em;
+        padding-bottom: 8px; border-bottom: 1px solid #f1f5f9;
+        margin-bottom: 16px; margin-top: 24px;
+    }
+    .cropper-area { max-height: 420px; overflow: hidden; }
+    .cropper-area img { max-width: 100%; display: block; }
+</style>
+
+<!-- Header -->
+<div class="flex items-center gap-3 mb-6">
+    <a href="/Catequista"
+       class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+        </svg>
+    </a>
+    <div>
+        <h1 class="text-xl font-semibold text-slate-800">@ViewData["Title"]</h1>
+        <p class="text-sm text-slate-500 mt-0.5">Preencha os dados em cada etapa</p>
+    </div>
+</div>
+
+<!-- Stepper -->
+<div class="bg-white rounded-xl border border-slate-200 shadow-sm px-8 py-5 mb-6">
+    <div class="flex items-start justify-between gap-2">
+
+        <div class="flex flex-col items-center gap-1 step-item step-active" data-step="0">
+            <div class="step-circle">1</div>
+            <span class="step-label text-xs text-center leading-tight">Dados<br>Pessoais</span>
+        </div>
+
+        <div class="step-line pending" data-line="0"></div>
+
+        <div class="flex flex-col items-center gap-1 step-item step-pending" data-step="1">
+            <div class="step-circle">2</div>
+            <span class="step-label text-xs text-center leading-tight">Dados<br>Adicionais</span>
+        </div>
+
+        <div class="step-line pending" data-line="1"></div>
+
+        <div class="flex flex-col items-center gap-1 step-item step-pending" data-step="2">
+            <div class="step-circle">3</div>
+            <span class="step-label text-xs text-center leading-tight">Experiência/<br>Atuação</span>
+        </div>
+
+        <div class="step-line pending" data-line="2"></div>
+
+        <div class="flex flex-col items-center gap-1 step-item step-pending" data-step="3">
+            <div class="step-circle">4</div>
+            <span class="step-label text-xs text-center leading-tight">Responsáveis</span>
+        </div>
+
+        <div class="step-line pending" data-line="3"></div>
+
+        <div class="flex flex-col items-center gap-1 step-item step-pending" data-step="4">
+            <div class="step-circle">5</div>
+            <span class="step-label text-xs text-center leading-tight">Dados de<br>Acesso</span>
+        </div>
+
+    </div>
+</div>
+
+<form method="post" asp-page-handler="SalvarImagem">
+    @Html.AntiForgeryToken()
+    <input type="hidden" id="imagemRecortada" asp-for="ImagemBase64" />
+    <input type="hidden" asp-for="@Model._catequista!.Foto" id="Foto" />
+    <input type="hidden" asp-for="@Model.IdCatequistaEditar" />
+
+    <!-- ============================================================ -->
+    <!-- STEP 1: Dados Pessoais                                       -->
+    <!-- ============================================================ -->
+    <div id="DadosPessoais">
+
+        <!-- Photo upload -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 mb-4 flex flex-col items-center gap-4">
+            <div class="relative">
+                <img id="imagemFinal"
+                     class="w-24 h-24 rounded-full object-cover ring-4 ring-white shadow-md"
+                     style="display:none"
+                     data-foto="@((Model._catequista != null && !string.IsNullOrEmpty(Model._catequista.Foto)) ? Url.Content("~/" + Model._catequista.Foto) : "")"
+                     alt="Foto do catequista" />
+                <div id="avatarPlaceholder"
+                     class="w-24 h-24 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center ring-4 ring-white shadow-md">
+                    <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                    </svg>
+                </div>
+            </div>
+            <label for="inputFoto"
+                   class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+                Selecionar foto
+            </label>
+            <input type="file" id="inputFoto" class="hidden" accept="image/*" />
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+            <div class="section-title" style="margin-top:0">Identificação</div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="md:col-span-2">
+                    <label class="field-label">Nome completo</label>
+                    <input type="text" asp-for="@Model._catequista!.NomeCatequista"
+                           class="form-control rounded-lg" placeholder="Nome completo do catequista">
+                </div>
+                <div>
+                    <label class="field-label">Data de nascimento</label>
+                    <input id="dataNascimento" asp-for="@Model._catequista!.DataNascimento"
+                           type="date" class="form-control rounded-lg">
+                </div>
+            </div>
+            <div class="grid grid-cols-1 mt-4">
+                <div>
+                    <label class="field-label">Turma</label>
+                    <select asp-for="@Model._catequista!.IdTurma" class="form-select rounded-lg">
+                        <option disabled selected value="">Selecione uma turma</option>
+                        @foreach (var item in Model._turmas)
+                        {
+                            <option value="@item.IdTurma">@item.DescricaoTurma</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="section-title">Endereço e Contato</div>
+            <div>
+                <label class="field-label">Endereço</label>
+                <input id="Endereco_catequista" asp-for="@Model._catequista!.Endereco"
+                       type="text" class="form-control rounded-lg" placeholder="Rua, número, bairro...">
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                <div>
+                    <label class="field-label">Telefone</label>
+                    <input id="CelularCatequista" asp-for="@Model._catequista!.Telefone"
+                           type="text" class="form-control rounded-lg" placeholder="(00) 00000-0000">
+                </div>
+                <div>
+                    <label class="field-label">E-mail</label>
+                    <input id="Email" asp-for="@Model._catequista!.Email"
+                           type="text" class="form-control rounded-lg" placeholder="email@exemplo.com">
+                </div>
+            </div>
+        </div>
+
+        <div class="flex justify-between mt-4">
+            <a href="/Catequista"
+               class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+                Cancelar
+            </a>
+            <button type="button" onclick="step('DadosPessoais','DadosAdicionais',1)"
+                    class="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">
+                Próximo
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+
+    <!-- ============================================================ -->
+    <!-- STEP 2: Dados Adicionais                                     -->
+    <!-- ============================================================ -->
+    <div id="DadosAdicionais" style="display:none">
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+            <div class="section-title" style="margin-top:0">Trabalho & Disponibilidade</div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="field-label">Trabalha atualmente</label>
+                    <select id="Trabalho" asp-for="@Model._catequista!.Trabalha" class="form-select rounded-lg">
+                        <option disabled selected value="">Selecione</option>
+                        <option value="1">Sim</option>
+                        <option value="0">Não</option>
+                    </select>
+                </div>
+                <div id="DescricaoProfissao">
+                    <label class="field-label">Profissão</label>
+                    <input type="text" asp-for="@Model._catequista!.Profissao"
+                           class="form-control rounded-lg" placeholder="Informe a profissão">
+                </div>
+                <div>
+                    <label class="field-label">Disponibilidade</label>
+                    <select id="Disponibilidade" asp-for="@Model._catequista!.Disponibilidade" class="form-select rounded-lg">
+                        <option disabled selected value="">Selecione</option>
+                        <option value="Sábado">Sábado</option>
+                        <option value="Durante a semana">Durante a semana</option>
+                        <option value="Ambos os dias">Ambos os dias</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                <div>
+                    <label class="field-label">Tamanho da camiseta</label>
+                    <input type="text" asp-for="@Model._catequista!.TamanhoCamiseta"
+                           class="form-control rounded-lg" placeholder="Ex: P, M, G, GG">
+                </div>
+                <div>
+                    <label class="field-label">Estado Civil</label>
+                    <select id="EstadoCivil" asp-for="@Model._catequista!.EstadoCivil" class="form-select rounded-lg">
+                        <option disabled selected value="">Selecione</option>
+                        <option value="Solteiro">Solteiro</option>
+                        <option value="Casado no civil">Casado no civil</option>
+                        <option value="Casado no religioso">Casado no religioso</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="section-title">Pastoral</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="field-label">Participa de outro grupo ou pastoral</label>
+                    <select id="ParticipaGrupoPastoral" asp-for="@Model._catequista!.Pastoral" class="form-select rounded-lg">
+                        <option disabled selected value="">Selecione</option>
+                        <option value="1">Sim</option>
+                        <option value="2">Não</option>
+                    </select>
+                </div>
+                <div id="DescricaoPastoralDiv">
+                    <label class="field-label">Grupo/pastoral</label>
+                    <input type="text" asp-for="@Model._catequista!.DescricaoPastoral"
+                           class="form-control rounded-lg" placeholder="Nome do grupo ou pastoral">
+                </div>
+            </div>
+
+            <div class="section-title">Sacramentos recebidos</div>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                @foreach (var item in Model.Sacramentos)
+                {
+                    <label class="flex items-center gap-3 p-3 rounded-lg border border-slate-100 hover:bg-slate-50 cursor-pointer transition">
+                        <input type="checkbox" name="_catequista.SelectedSacramentos"
+                               id="sacramento_@item.IdSacramentoCatequista"
+                               value="@item.IdSacramentoCatequista"
+                               class="w-4 h-4 rounded text-indigo-600"
+                               @(Model._catequista!.SelectedSacramentos.Contains(item.IdSacramentoCatequista) ? "checked" : "") />
+                        <span class="text-sm text-slate-700">@item.DescricaoSacramentoCatequista</span>
+                    </label>
+                }
+            </div>
+
+            <div class="section-title">Preferências de faixa etária</div>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                @foreach (var item in Model.Preferencias)
+                {
+                    <label class="flex items-center gap-3 p-3 rounded-lg border border-slate-100 hover:bg-slate-50 cursor-pointer transition">
+                        <input type="checkbox" name="_catequista.SelectedPreferencias"
+                               id="preferencia_@item.IdPrioridadeFaixaEtaria"
+                               value="@item.IdPrioridadeFaixaEtaria"
+                               class="w-4 h-4 rounded text-indigo-600"
+                               @(Model._catequista!.SelectedPreferencias.Contains(item.IdPrioridadeFaixaEtaria) ? "checked" : "") />
+                        <span class="text-sm text-slate-700">@item.DescricaoPrioridadeFaixaEtaria</span>
+                    </label>
+                }
+            </div>
+        </div>
+
+        <div class="flex justify-between mt-4">
+            <button type="button" onclick="step('DadosAdicionais','DadosPessoais',0)"
+                    class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+                Voltar
+            </button>
+            <button type="button" onclick="step('DadosAdicionais','ExperienciaAtuacao',2)"
+                    class="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">
+                Próximo
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+
+    <!-- ============================================================ -->
+    <!-- STEP 3: Experiência / Atuação                                -->
+    <!-- ============================================================ -->
+    <div id="ExperienciaAtuacao" style="display:none">
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+            <div class="section-title" style="margin-top:0">Histórico de experiências</div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div>
+                    <label class="field-label">Ano</label>
+                    <input type="number" id="anoInput" class="form-control rounded-lg" placeholder="Ano da atuação">
+                </div>
+                <div>
+                    <label class="field-label">Etapa / Atuação</label>
+                    <input type="text" id="etapaInput" class="form-control rounded-lg" placeholder="Descreva a etapa">
+                </div>
+                <div class="flex items-end">
+                    <button type="button" onclick="adicionarExperiencia()"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition w-full">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                        </svg>
+                        Adicionar
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-lg border border-slate-100">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-100">
+                            <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Ano</th>
+                            <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Etapa / Atuação</th>
+                            <th class="px-4 py-3"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="experienciaBody" class="divide-y divide-slate-100">
+                        @if (Model._catequista?.Experiencias != null && Model._catequista.Experiencias.Any())
+                        {
+                            @for (int i = 0; i < Model._catequista.Experiencias.Count; i++)
+                            {
+                                <tr class="hover:bg-slate-50 transition-colors">
+                                    <input type="hidden" name="_catequista.Experiencias.index" value="@i" />
+                                    <td class="px-4 py-3 text-slate-700">
+                                        @Model._catequista.Experiencias[i].Ano
+                                        <input type="hidden" name="_catequista.Experiencias[@i].Ano"
+                                               value="@Model._catequista.Experiencias[i].Ano" />
+                                    </td>
+                                    <td class="px-4 py-3 text-slate-500">
+                                        @Model._catequista.Experiencias[i].Atuacao
+                                        <input type="hidden" name="_catequista.Experiencias[@i].Atuacao"
+                                               value="@Model._catequista.Experiencias[i].Atuacao" />
+                                    </td>
+                                    <td class="px-4 py-3 text-right">
+                                        <button type="button" onclick="removerLinha(this)"
+                                                class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                            </svg>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr id="linhaVaziaExp">
+                                <td colspan="3" class="px-4 py-8 text-center text-sm text-slate-400">
+                                    Nenhuma experiência cadastrada ainda
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="flex justify-between mt-4">
+            <button type="button" onclick="step('ExperienciaAtuacao','DadosAdicionais',1)"
+                    class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+                Voltar
+            </button>
+            <button type="button" onclick="step('ExperienciaAtuacao','Responsaveis',3)"
+                    class="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">
+                Próximo
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+
+    <!-- ============================================================ -->
+    <!-- STEP 4: Responsáveis                                         -->
+    <!-- ============================================================ -->
+    <div id="Responsaveis" style="display:none">
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+            <div class="section-title" style="margin-top:0">Responsáveis (para menores de 18 anos)</div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+                <div>
+                    <label class="field-label">Nome</label>
+                    <input type="text" id="NomeResponsavelCatequistaInput"
+                           class="form-control rounded-lg" placeholder="Nome do responsável">
+                </div>
+                <div>
+                    <label class="field-label">Celular</label>
+                    <input type="text" id="CelularResponsavelCatequistaInput"
+                           class="form-control rounded-lg" placeholder="(00) 00000-0000">
+                </div>
+                <div>
+                    <label class="field-label">Parentesco</label>
+                    <select id="ParentescoCatequistaInput" class="form-select rounded-lg">
+                        <option disabled selected value="">Selecione</option>
+                        <option value="Pai">Pai</option>
+                        <option value="Mãe">Mãe</option>
+                        <option value="Outro">Outro</option>
+                    </select>
+                </div>
+                <div class="flex items-end">
+                    <button type="button" onclick="adicionarResponsavel()"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition w-full">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                        </svg>
+                        Adicionar
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-lg border border-slate-100">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-100">
+                            <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Nome</th>
+                            <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Celular</th>
+                            <th class="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Parentesco</th>
+                            <th class="px-4 py-3"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="responsaveisBody" class="divide-y divide-slate-100">
+                        @if (Model._catequista?.Responsaveis != null && Model._catequista.Responsaveis.Any())
+                        {
+                            for (int i = 0; i < Model._catequista.Responsaveis.Count; i++)
+                            {
+                                <tr class="hover:bg-slate-50 transition-colors">
+                                    <input type="hidden" name="_catequista.Responsaveis.index" value="@i" />
+                                    <td class="px-4 py-3 font-medium text-slate-800">
+                                        @Model._catequista.Responsaveis[i].Nome
+                                        <input type="hidden" name="_catequista.Responsaveis[@i].Nome"
+                                               value="@Model._catequista.Responsaveis[i].Nome" />
+                                    </td>
+                                    <td class="px-4 py-3 text-slate-500">
+                                        @Model._catequista.Responsaveis[i].Celular
+                                        <input type="hidden" name="_catequista.Responsaveis[@i].Celular"
+                                               value="@Model._catequista.Responsaveis[i].Celular" />
+                                    </td>
+                                    <td class="px-4 py-3 text-slate-500">
+                                        @Model._catequista.Responsaveis[i].Parentesco
+                                        <input type="hidden" name="_catequista.Responsaveis[@i].Parentesco"
+                                               value="@Model._catequista.Responsaveis[i].Parentesco" />
+                                    </td>
+                                    <td class="px-4 py-3 text-right">
+                                        <button type="button" onclick="removerResponsavel(this)"
+                                                class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                            </svg>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr id="linhaVaziaResp">
+                                <td colspan="4" class="px-4 py-8 text-center text-sm text-slate-400">
+                                    Nenhum responsável cadastrado ainda
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="flex justify-between mt-4">
+            <button type="button" onclick="step('Responsaveis','ExperienciaAtuacao',2)"
+                    class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+                Voltar
+            </button>
+            <button type="button" onclick="step('Responsaveis','DadosAcesso',4)"
+                    class="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">
+                Próximo
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+
+    <!-- ============================================================ -->
+    <!-- STEP 5: Dados de Acesso                                      -->
+    <!-- ============================================================ -->
+    <div id="DadosAcesso" style="display:none">
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+            <div class="section-title" style="margin-top:0">Credenciais de acesso</div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="field-label">Perfil</label>
+                    <select asp-for="@Model._catequista!.IdPerfil" class="form-select rounded-lg">
+                        <option disabled selected value="">Selecione</option>
+                        <option value="1">Coordenador(a)</option>
+                        <option value="2">Vice-Coordenador(a)</option>
+                        <option value="3">Líder</option>
+                        <option value="4">Catequista</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label">Senha</label>
+                    <input type="password" asp-for="@Model._catequista!.Senha" class="form-control rounded-lg">
+                </div>
+                <div>
+                    <label class="field-label">Confirmação da senha</label>
+                    <input type="password" class="form-control rounded-lg">
+                </div>
+            </div>
+        </div>
+
+        <div class="flex justify-between mt-4">
+            <button type="button" onclick="step('DadosAcesso','Responsaveis',3)"
+                    class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+                Voltar
+            </button>
+            <button type="submit"
+                    class="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition shadow-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+                @(Model.IdCatequistaEditar != 0 ? "Salvar alterações" : "Cadastrar catequista")
+            </button>
+        </div>
+    </div>
+
+</form>
+
+
+<!-- Crop Modal (custom) -->
+<div id="cropModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h5 class="font-semibold text-slate-800">Ajustar foto</h5>
+            <button type="button" id="fecharCropModal"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div class="p-4">
+            <div class="cropper-area">
+                <img id="imagemParaRecorte" />
+            </div>
+        </div>
+        <div class="px-5 py-4 border-t border-slate-100 flex justify-end gap-3">
+            <button type="button" id="cancelarCorte"
+                    class="px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition">
+                Cancelar
+            </button>
+            <button type="button" id="confirmarCorte"
+                    class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+                Confirmar
+            </button>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+<script src="~/js/CatequistaCadastro.js"></script>
+<script>
+    // ── Stepper ──────────────────────────────────────────────────────
+    var checkSvg = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>';
+
+    function updateStepper(activeIndex) {
+        document.querySelectorAll('.step-item').forEach(function (el, i) {
+            el.classList.remove('step-active', 'step-completed', 'step-pending');
+            var circle = el.querySelector('.step-circle');
+            if (i < activeIndex) {
+                el.classList.add('step-completed');
+                circle.innerHTML = checkSvg;
+            } else if (i === activeIndex) {
+                el.classList.add('step-active');
+                circle.innerHTML = (i + 1).toString();
+            } else {
+                el.classList.add('step-pending');
+                circle.innerHTML = (i + 1).toString();
+            }
+        });
+        document.querySelectorAll('[data-line]').forEach(function (line, i) {
+            line.classList.toggle('done', i < activeIndex);
+            line.classList.toggle('pending', i >= activeIndex);
+        });
+    }
+
+    function step(hideId, showId, stepIndex) {
+        document.getElementById(hideId).style.display = 'none';
+        document.getElementById(showId).style.display = 'block';
+        updateStepper(stepIndex);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ── Toggles ─────────────────────────────────────────────────────
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const selectPastoral = document.getElementById("ParticipaGrupoPastoral");
+        const descricaoPastoralDiv = document.getElementById("DescricaoPastoralDiv");
+
+        function controlarPastoral() {
+            if (selectPastoral.value === "1") {
+                descricaoPastoralDiv.style.display = "block";
+            } else {
+                descricaoPastoralDiv.style.display = "none";
+                const input = descricaoPastoralDiv.querySelector("input");
+                if (input) input.value = "";
+            }
+        }
+        controlarPastoral();
+        selectPastoral.addEventListener("change", controlarPastoral);
+
+        const selectTrabalho = document.getElementById("Trabalho");
+        const profissaoDiv = document.getElementById("DescricaoProfissao");
+
+        function controlarTrabalho() {
+            if (selectTrabalho.value === "1") {
+                profissaoDiv.style.display = "block";
+            } else {
+                profissaoDiv.style.display = "none";
+                const input = profissaoDiv.querySelector("input");
+                if (input) input.value = "";
+            }
+        }
+        controlarTrabalho();
+        selectTrabalho.addEventListener("change", controlarTrabalho);
+    });
+
+    // ── Experiências ─────────────────────────────────────────────────
+    let experienciaIndex = document.querySelectorAll('#experienciaBody tr').length;
+
+    function adicionarExperiencia() {
+        const ano = document.getElementById("anoInput").value.trim();
+        const etapa = document.getElementById("etapaInput").value.trim();
+
+        if (!ano || !etapa) {
+            Swal.fire({ icon: "warning", title: "Atenção", text: "Preencha Ano e Etapa.", confirmButtonColor: "#4f46e5" });
+            return;
+        }
+
+        const tbody = document.getElementById("experienciaBody");
+        const linhaVazia = document.getElementById("linhaVaziaExp");
+        if (linhaVazia) linhaVazia.remove();
+
+        const row = document.createElement("tr");
+        row.className = "hover:bg-slate-50 transition-colors";
+        row.innerHTML = `
+            <td class="px-4 py-3 text-slate-700">
+                ${ano}
+                <input type="hidden" name="_catequista.Experiencias.index" value="${experienciaIndex}" />
+                <input type="hidden" name="_catequista.Experiencias[${experienciaIndex}].Ano" value="${ano}" />
+                <input type="hidden" name="_catequista.Experiencias[${experienciaIndex}].Atuacao" value="${etapa}" />
+            </td>
+            <td class="px-4 py-3 text-slate-500">${etapa}</td>
+            <td class="px-4 py-3 text-right">
+                <button type="button" onclick="removerLinha(this)"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                </button>
+            </td>
+        `;
+        tbody.appendChild(row);
+        experienciaIndex++;
+
+        document.getElementById("anoInput").value = "";
+        document.getElementById("etapaInput").value = "";
+    }
+
+    function removerLinha(button) {
+        button.closest("tr").remove();
+        const tbody = document.getElementById("experienciaBody");
+        if (tbody.children.length === 0) {
+            tbody.innerHTML = `
+                <tr id="linhaVaziaExp">
+                    <td colspan="3" class="px-4 py-8 text-center text-sm text-slate-400">
+                        Nenhuma experiência cadastrada ainda
+                    </td>
+                </tr>`;
+        }
+    }
+
+    // ── Responsáveis ─────────────────────────────────────────────────
+    let responsavelIndex = document.querySelectorAll('#responsaveisBody tr').length;
+
+    function adicionarResponsavel() {
+        const nome = document.getElementById("NomeResponsavelCatequistaInput").value.trim();
+        const celular = document.getElementById("CelularResponsavelCatequistaInput").value.trim();
+        const parentesco = document.getElementById("ParentescoCatequistaInput").value;
+
+        if (!nome || !celular || !parentesco) {
+            Swal.fire({ icon: "warning", title: "Atenção", text: "Preencha todos os campos do responsável.", confirmButtonColor: "#4f46e5" });
+            return;
+        }
+
+        const tbody = document.getElementById("responsaveisBody");
+        const linhaVazia = document.getElementById("linhaVaziaResp");
+        if (linhaVazia) linhaVazia.remove();
+
+        const row = document.createElement("tr");
+        row.className = "hover:bg-slate-50 transition-colors";
+        row.innerHTML = `
+            <td class="px-4 py-3 font-medium text-slate-800">
+                ${nome}
+                <input type="hidden" name="_catequista.Responsaveis.index" value="${responsavelIndex}" />
+                <input type="hidden" name="_catequista.Responsaveis[${responsavelIndex}].Nome" value="${nome}" />
+            </td>
+            <td class="px-4 py-3 text-slate-500">
+                ${celular}
+                <input type="hidden" name="_catequista.Responsaveis[${responsavelIndex}].Celular" value="${celular}" />
+            </td>
+            <td class="px-4 py-3 text-slate-500">
+                ${parentesco}
+                <input type="hidden" name="_catequista.Responsaveis[${responsavelIndex}].Parentesco" value="${parentesco}" />
+            </td>
+            <td class="px-4 py-3 text-right">
+                <button type="button" onclick="removerResponsavel(this)"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                </button>
+            </td>
+        `;
+        tbody.appendChild(row);
+        responsavelIndex++;
+        limparCamposResponsavel();
+    }
+
+    function removerResponsavel(button) {
+        button.closest("tr").remove();
+        const tbody = document.getElementById("responsaveisBody");
+        if (tbody.children.length === 0) {
+            tbody.innerHTML = `
+                <tr id="linhaVaziaResp">
+                    <td colspan="4" class="px-4 py-8 text-center text-sm text-slate-400">
+                        Nenhum responsável cadastrado ainda
+                    </td>
+                </tr>`;
+        }
+    }
+
+    function limparCamposResponsavel() {
+        document.getElementById("NomeResponsavelCatequistaInput").value = "";
+        document.getElementById("CelularResponsavelCatequistaInput").value = "";
+        document.getElementById("ParentescoCatequistaInput").value = "";
+    }
+</script>
+}
